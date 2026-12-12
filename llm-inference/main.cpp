@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include "loader.h"
 
 int main(int argc, char** argv) {
@@ -9,9 +10,13 @@ int main(int argc, char** argv) {
 
     try {
         auto weights = load_safetensors(argv[1]);
+        auto ref = load_safetensors(argv[2]);
         std::cout << "loaded " << weights.size() << " tensors\n";
-    } catch(const std::exception& e) {
+        const Tensor& wte = weights.at("wte.weight");
+        std::cout << std::setprecision(8) << wte.data[0] << " " << wte.data[1] << " " << wte.data[2] << "\n";
+        } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;
     }
+
 }
