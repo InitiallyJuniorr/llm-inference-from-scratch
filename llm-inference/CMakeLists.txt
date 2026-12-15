@@ -4,5 +4,5 @@ project(engine CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(engine main.cpp loader.cpp)
+add_executable(engine main.cpp loader.cpp check.cpp forward.cpp)
 target_compile_options(engine PRIVATE -Wall -g)

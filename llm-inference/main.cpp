@@ -1,6 +1,13 @@
 #include <iostream>
 #include <iomanip>
 #include "loader.h"
+#include <cmath>
+
+void block_0() {
+    
+    return;
+}
+
 
 int main(int argc, char** argv) {
     if (argc < 2) {
@@ -18,5 +25,6 @@ int main(int argc, char** argv) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;
     }
+    
 
 }
