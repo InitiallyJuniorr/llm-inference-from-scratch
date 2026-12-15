@@ -14,12 +14,12 @@ def make_hook(name):
     return hook
 
 
-if __name__ == "main":
+if __name__ == "__main__":
     tokenizer = GPT2Tokenizer.from_pretrained("gpt2")
     model = GPT2LMHeadModel.from_pretrained("gpt2", attn_implementation="eager")
     model.eval()
 
-    prompt = "tes   t 1 2 3"
+    prompt = "test 1 2 3"
 
     # Tokenizes prompt -- returns tensor
     input_ids = tokenizer(prompt, return_tensors="pt").input_ids
@@ -37,8 +37,9 @@ if __name__ == "main":
 
     for key, value in results.items():
         value = value.detach().clone().contiguous()
-        if key != "input_ids":
+        if key != "input-ids":
             value = value.float()
         results[key] = value
 
-    save_file(results, "reference.safetensors")
+    print("Saving reference.safetensors")
+    save_file(results, "safetensors/reference.safetensors")
