@@ -5,4 +5,4 @@
 #include <iostream>
 
 std::unordered_map<std::string, Tensor> load_safetensors(const std::string& path);
-const Tensor& get(const std::unordered_map<std::string, Tensor>& m, const std::string& name);
+const Tensor& get(const std::unordered_map<std::string, Tensor>& m, std::string name);

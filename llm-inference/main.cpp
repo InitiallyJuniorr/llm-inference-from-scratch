@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
         const Tensor& wte = get(weights, "wte.weight");
         const Tensor& wpe = get(weights, "wpe.weight");
 
-        // Test embeddings
+        // Test initial embeddings
         Config cfg;
         Tensor x = embed(tokens, wte, wpe, cfg);
         check("embed", x, ref.at("transformer.drop"), 1e-5f);
@@ -44,6 +44,12 @@ int main(int argc, char** argv) {
         const Tensor& b = get(weights, "h.0.attn.c_attn.bias");
         Tensor qkv = linear(h, W, b);
         check("h.0.attn.c_attn", qkv, get(ref, "transformer.h.0.attn.c_attn"), 1e-4f);
+
+        // First attention layer
+        Tensor a = attention(qkv, cfg);
+        Tensor a_proj = linear(a, get(weights, "h.0.attn.c_proj.weight"),
+                                  get(weights, "h.0.attn.c_proj.bias"));
+        check("h.0.attn.c_proj", a_proj, get(ref, "transformer.h.0.attn.c_proj"), 1e-4f);
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

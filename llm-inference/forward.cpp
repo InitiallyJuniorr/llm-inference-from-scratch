@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <format>
 #include <cmath>
+#include <iostream>
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
     size_t T = ids.size();
@@ -81,6 +82,59 @@ Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
             out.data[t * n_out + o] = sum;
         }
     }
+
+    return out;
+}
+
+Tensor attention(const Tensor& qkv, const Config& cfg) {
+    size_t n =      cfg.n_embd;
+    size_t H =      cfg.n_head;
+    size_t d =  cfg.head_dim();
+    size_t T = qkv.data.size() / (3 * n);
+    float inv_sqrt_d = 1.0f / std::sqrt(static_cast<float>(d));
+    Tensor out;
+    out.shape = {T, n};
+    out.data.resize(T * n);
+    std::vector<float> scores(T);
+
+    for (size_t h = 0; h < H; h++) {
+        for (size_t i = 0; i < T; i++) {
+            const float* q = &qkv.data[i * 3*n + h*d];
+
+            for (size_t j = 0; j <= i; j++) {
+                const float* k = &qkv.data[j * 3*n + n + h*d];
+                float dot = 0.0f;
+                for (size_t c = 0; c < d; c++) {
+                    dot += q[c] * k[c];
+                }
+                scores[j] = dot * inv_sqrt_d;
+            }
+
+            // softmax over scores[0..i]
+            float m = scores[0];
+            for (size_t j = 1; j <= i; j++)
+                m = std::max(m, scores[j]);
+
+
+            float total = 0.0f;
+            for (size_t j = 0; j <= i; j++) {
+                scores[j] = std::exp(scores[j] - m);
+                total += scores[j];
+            }
+
+            for (size_t j = 0; j <= i; j++)
+                scores[j] /= total;
+
+            for (size_t j = 0; j <= i; j++) {
+                const float* v = &qkv.data[j * 3*n + 2*n + h*d];
+                // out[i][h*d + c] = sum over j <= i of p[i][j] * v[j][h*d + c]
+                for (size_t c = 0; c < d; c++) {
+                    out.data[i * n + h*d + c] += scores[j] * v[c];
+                }
+            }
+        }
+    }
+
 
     return out;
 }

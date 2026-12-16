@@ -62,7 +62,7 @@ std::unordered_map<std::string, Tensor> load_safetensors(const std::string& path
     return tensors;
 }
 
-const Tensor& get(const std::unordered_map<std::string, Tensor>& m, const std::string& name) {
+const Tensor& get(const std::unordered_map<std::string, Tensor>& m, std::string name) {
     auto it = m.find(name);
     if (it == m.end())
         throw std::runtime_error("missing tensor:" + name);
