@@ -51,6 +51,13 @@ int main(int argc, char** argv) {
                                   get(weights, "h.0.attn.c_proj.bias"));
         check("h.0.attn.c_proj", a_proj, get(ref, "transformer.h.0.attn.c_proj"), 1e-4f);
 
+        // First add layer
+        Tensor x1 = res_add(x, a_proj);
+        Tensor h2 = layer_norm(x1, get(weights, "h.0.ln_2.weight"),
+                                   get(weights, "h.0.ln_2.bias"), cfg);
+        check("h.0.ln_2", h2, get(ref, "transformer.h.0.ln_2"), 1e-4f);
+
+
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;

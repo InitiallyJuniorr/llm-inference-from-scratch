@@ -138,3 +138,19 @@ Tensor attention(const Tensor& qkv, const Config& cfg) {
 
     return out;
 }
+
+Tensor res_add(const Tensor& x, const Tensor& y){
+    if(x.shape != y.shape || x.data.size() != y.data.size()) 
+        throw std::runtime_error("res_add only accepts tensors of equivalent size");
+
+    Tensor out;
+    size_t n = x.data.size();
+    out.shape = x.shape;
+    out.data.resize(n);
+
+    for(size_t i = 0; i < n; i++) {
+        out.data[i] = x.data[i] + y.data[i];
+    }
+
+    return out;
+}
