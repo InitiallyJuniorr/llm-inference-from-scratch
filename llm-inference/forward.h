@@ -4,3 +4,4 @@
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg);
 Tensor layer_norm(const Tensor& x, const Tensor& gamma, const Tensor& beta, const Config& cfg);
+Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b);

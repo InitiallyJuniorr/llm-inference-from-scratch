@@ -39,6 +39,12 @@ int main(int argc, char** argv) {
         Tensor h = layer_norm(x, gamma, beta, cfg);
         check("h.0.ln_1", h, get(ref, "transformer.h.0.ln_1"), 1e-4f);
 
+        // First linear layer
+        const Tensor& W = get(weights, "h.0.attn.c_attn.weight");
+        const Tensor& b = get(weights, "h.0.attn.c_attn.bias");
+        Tensor qkv = linear(h, W, b);
+        check("h.0.attn.c_attn", qkv, get(ref, "transformer.h.0.attn.c_attn"), 1e-4f);
+
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;

@@ -58,5 +58,29 @@ Tensor layer_norm(const Tensor& x, const Tensor& gamma, const Tensor& beta, cons
     return out;
 }
 
+Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
+    size_t n_in =  W.shape[0];
+    size_t n_out = W.shape[1];
+    size_t T     = x.data.size() / n_in;
+    if (W.shape.size() != 2) 
+        throw std::runtime_error("linear: must be 2D weights");
+    if (x.data.size() % n_in != 0|| b.data.size() != n_out) 
+        throw std::runtime_error("linear: size mismatch");
 
+    Tensor out;
+    out.shape = {T, n_out};
+    out.data.resize(T * n_out);
 
+    // out[t][o] = b[o] + sum over i of x[t][i] + W[i][o]
+    for(size_t t = 0; t < T; t++) {
+        for(size_t o = 0; o < n_out; o++) {
+            float sum = b.data[o];
+            for(size_t i = 0; i < n_in; i++) {
+                sum +=  x.data[t * n_in + i] * W.data[i * n_out + o];
+            }
+            out.data[t * n_out + o] = sum;
+        }
+    }
+
+    return out;
+}
