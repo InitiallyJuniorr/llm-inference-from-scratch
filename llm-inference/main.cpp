@@ -25,12 +25,19 @@ int main(int argc, char** argv) {
         auto weights = load_safetensors(argv[1]);
         auto ref = load_safetensors(argv[2]);
         std::cout << "loaded " << weights.size() << " tensors\n";
-        const Tensor& wte = weights.at("wte.weight");
-        const Tensor& wpe = weights.at("wpe.weight");
+        const Tensor& wte = get(weights, "wte.weight");
+        const Tensor& wpe = get(weights, "wpe.weight");
 
+        // Test embeddings
         Config cfg;
         Tensor x = embed(tokens, wte, wpe, cfg);
         check("embed", x, ref.at("transformer.drop"), 1e-5f);
+
+        // Test first layer norm
+        const Tensor& gamma = get(weights, "h.0.ln_1.weight");
+        const Tensor& beta =  get(weights, "h.0.ln_1.bias");
+        Tensor h = layer_norm(x, gamma, beta, cfg);
+        check("h.0.ln_1", h, get(ref, "transformer.h.0.ln_1"), 1e-4f);
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
