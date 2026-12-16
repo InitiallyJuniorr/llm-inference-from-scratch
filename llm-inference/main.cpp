@@ -51,12 +51,27 @@ int main(int argc, char** argv) {
                                   get(weights, "h.0.attn.c_proj.bias"));
         check("h.0.attn.c_proj", a_proj, get(ref, "transformer.h.0.attn.c_proj"), 1e-4f);
 
-        // First add layer
+        // First add layer + second layer norm
         Tensor x1 = res_add(x, a_proj);
         Tensor h2 = layer_norm(x1, get(weights, "h.0.ln_2.weight"),
                                    get(weights, "h.0.ln_2.bias"), cfg);
         check("h.0.ln_2", h2, get(ref, "transformer.h.0.ln_2"), 1e-4f);
 
+        // First mlp layer
+        Tensor m1 = linear(h2, get(weights, "h.0.mlp.c_fc.weight"),
+                               get(weights, "h.0.mlp.c_fc.bias"));
+        check("h.0.mlp.c_fc", m1, get(ref, "transformer.h.0.mlp.c_fc"), 1e-4f);
+
+        Tensor m2 = gelu(m1);
+        check("h.0.mlp.act", m2, get(ref, "transformer.h.0.mlp.act"), 1e-4f);
+
+        Tensor m3 = linear(m2, get(weights, "h.0.mlp.c_proj.weight"),
+                               get(weights, "h.0.mlp.c_proj.bias"));
+        check("h.0.mlp.c_proj", m3, get(ref, "transformer.h.0.mlp.c_proj"), 1e-4f);
+
+        // Second add
+        Tensor x2 = res_add(x1, m3);
+        check("h.0", x2, get(ref, "transformer.h.0"), 1e-4f);
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

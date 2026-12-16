@@ -3,6 +3,7 @@
 #include <format>
 #include <cmath>
 #include <iostream>
+#include <numbers>
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
     size_t T = ids.size();
@@ -150,6 +151,21 @@ Tensor res_add(const Tensor& x, const Tensor& y){
 
     for(size_t i = 0; i < n; i++) {
         out.data[i] = x.data[i] + y.data[i];
+    }
+
+    return out;
+}
+
+Tensor gelu(const Tensor& x) {
+    size_t n = x.data.size();
+    Tensor out;
+    out.data.resize(x.data.size());
+    out.shape = x.shape;
+
+    float sqr_2_div_pi = std::sqrt(2 / std::numbers::pi_v<float>);
+    for (size_t i = 0; i < n; i++) {
+        float x_i = x.data[i];
+        out.data[i] = 0.5 * x_i * (1 + std::tanh(sqr_2_div_pi * (x_i + 0.044715 * x_i * x_i * x_i)));
     }
 
     return out;
