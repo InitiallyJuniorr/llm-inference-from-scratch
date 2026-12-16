@@ -27,7 +27,7 @@ float max_abs_diff(const Tensor& a, const Tensor& b, const std::string& name) {
 
 float check(const std::string& name, const Tensor& mine, const Tensor& ref, float tol) {
     float d = max_abs_diff(mine, ref, name);
-    std:: cerr << name << ": max diff" << d << std::endl;
+    std:: cerr << name << ": max diff " << d << std::endl;
     if (d > tol) {
         throw std::runtime_error(name + " exceeds tolerenace");
     }
