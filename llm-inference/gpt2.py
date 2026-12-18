@@ -1,6 +1,8 @@
 from transformers import GPT2LMHeadModel, GPT2Tokenizer
 from safetensors.torch import save_file
 import torch
+import sys
+
 
 results = {}
 
@@ -19,10 +21,12 @@ if __name__ == "__main__":
     model = GPT2LMHeadModel.from_pretrained("gpt2", attn_implementation="eager")
     model.eval()
 
-    prompt = "test 1 2 3"
+    prompt = " ".join(sys.argv[1:])
+    print(prompt)
 
     # Tokenizes prompt -- returns tensor
     input_ids = tokenizer(prompt, return_tensors="pt").input_ids
+
 
     results = {}
 
