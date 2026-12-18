@@ -163,10 +163,10 @@ Tensor gelu(const Tensor& x) {
     out.data.resize(x.data.size());
     out.shape = x.shape;
 
-    float sqr_2_div_pi = std::sqrt(2 / std::numbers::pi_v<float>);
+    float sqrt_2_div_pi = std::sqrt(2 / std::numbers::pi_v<float>);
     for (size_t i = 0; i < n; i++) {
         float x_i = x.data[i];
-        out.data[i] = 0.5 * x_i * (1 + std::tanh(sqr_2_div_pi * (x_i + 0.044715 * x_i * x_i * x_i)));
+        out.data[i] = 0.5 * x_i * (1 + std::tanh(sqrt_2_div_pi * (x_i + 0.044715 * x_i * x_i * x_i)));
     }
 
     return out;

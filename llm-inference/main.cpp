@@ -4,6 +4,7 @@
 #include "config.h"
 #include "forward.h"
 #include "check.h"
+#include "generate.h"
 #include <vector>
 
 // Hardcoded tokens for test prompt "test 1 2 3"
@@ -11,8 +12,8 @@ std::vector<int> tokens = {9288, 352, 362, 513};
 
 
 int main(int argc, char** argv) {
-    if (argc < 2) {
-        std::cerr << "usage: " << argv[0] << " <file.safetensors>\n";
+    if (argc < 4) {
+        std::cerr << "Too few inputs\n";
         return 1;
     }
 
@@ -22,16 +23,15 @@ int main(int argc, char** argv) {
         std::cout << "loaded " << weights.size() << " tensors\n";
         
         const Config cfg;
-        Tensor logits = forward(tokens, weights, cfg);
-        check("logits", logits, get(ref, "logits"), 1e-2f);
+        std::vector<std::string> s_tokens(argc - 3);
 
-        size_t T = tokens.size();
-        size_t best = 0;
-        for (size_t v = 1; v < cfg.vocab; v++) {
-            if (logits.data[(T-1)*cfg.vocab + v] > logits.data[(T-1)*cfg.vocab + best])
-                best = v;
+        for(int i = 3; i < argc; i++) {
+            s_tokens[i - 3] = argv[i];
         }
-std::cout << "predicted token: " << best << "\n";
+
+        std::vector<int> out = generate(s_tokens, weights, cfg);
+        for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
+
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;
