@@ -20,17 +20,23 @@ int main(int argc, char** argv) {
     try {
         auto weights = load_safetensors(argv[1]);
         auto ref = load_safetensors(argv[2]);
-        std::cout << "loaded " << weights.size() << " tensors\n";
+        // std::cout << "loaded " << weights.size() << " tensors\n";
         
         const Config cfg;
-        std::vector<std::string> s_tokens(argc - 3);
+        size_t max_new = 20;
+        std::vector<int> tokens(argc - 2);
 
         for(int i = 3; i < argc; i++) {
-            s_tokens[i - 3] = argv[i];
+            if (std::string(argv[i]) == "--max-new") {
+                if (i == argc - 2) throw std::runtime_error("flag must be followed by a value");
+                max_new = static_cast<std::size_t>(std::stoi(argv[i+1]));
+                i += 1;
+            }
+            tokens[i - 3] = parse_token(argv[i]);
         }
 
-        std::vector<int> out = generate(s_tokens, weights, cfg);
-        for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
+        std::vector<int> out = generate(tokens, weights, cfg, max_new);
+        // for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

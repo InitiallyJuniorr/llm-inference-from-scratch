@@ -18,7 +18,7 @@ std::unordered_map<std::string, Tensor> load_safetensors(const std::string& path
     f.read(reinterpret_cast<char*>(&header_len), sizeof(header_len));
     if (!f) throw std::runtime_error("file too short to hold header length");
 
-    std::cout << "header length: " << header_len << '\n';
+    // std::cout << "header length: " << header_len << '\n';
     std::string header_str(header_len, '\0');
 
     f.read(header_str.data(), header_len);
