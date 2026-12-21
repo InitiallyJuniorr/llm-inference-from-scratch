@@ -11,10 +11,10 @@ class KVCache {
         const float* access_key(size_t layer, size_t token, size_t head) const;
         const float* access_val(size_t layer, size_t token, size_t head) const;
         size_t offset(size_t layer, size_t token, size_t head) const;
-        void reset() { len_ = 0; }
         void store(size_t layer, const float* k, const float* v);
-        size_t count() const { return len_; }
         void advance();
+        size_t count() const { return len_; }
+        void reset()         { len_ = 0;    }
 
 
     private:
@@ -24,5 +24,5 @@ class KVCache {
         size_t n_head;
         size_t len_;           // num of tokens stores so far
         std::vector<float> keys_;
-        std::vector<float> values_;
+        std::vector<float> vals_;
 };
