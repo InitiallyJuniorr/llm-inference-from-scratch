@@ -11,9 +11,9 @@ class KVCache {
         const float* access_key(size_t layer, size_t token, size_t head) const;
         const float* access_val(size_t layer, size_t token, size_t head) const;
         size_t offset(size_t layer, size_t token, size_t head) const;
-        void reset();
+        void reset() { len_ = 0; }
         void store(size_t layer, const float* k, const float* v);
-        size_t count() const;
+        size_t count() const { return len_; }
         void advance();
 
 

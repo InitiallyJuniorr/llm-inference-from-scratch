@@ -28,3 +28,8 @@ const float* KVCache::access_key(size_t layer, size_t token, size_t head) const 
 const float* KVCache::access_val(size_t layer, size_t token, size_t head) const {
     return values_.data() + offset(layer, token, head);   
 }
+
+void KVCache::advance() {
+    assert(len_ < n_ctx);
+    len_ += 1;
+}
