@@ -1,1 +1,0 @@
-/usr/bin/c++ -O2 -g -DNDEBUG CMakeFiles/engine.dir/main.cpp.o CMakeFiles/engine.dir/loader.cpp.o CMakeFiles/engine.dir/check.cpp.o CMakeFiles/engine.dir/forward.cpp.o CMakeFiles/engine.dir/generate.cpp.o -o engine 

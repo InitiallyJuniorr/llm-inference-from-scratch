@@ -1,3 +1,6 @@
-.venv/
-build/
-*.safetensors
+build-release/
+ids.txt
+ids_out.txt
+output.txt
+expected.txt
+actual.txt

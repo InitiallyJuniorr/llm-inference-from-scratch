@@ -1,3 +1,0 @@
-/home/jamey/projects/llm-inference/llm-inference/build-release/CMakeFiles/engine.dir
-/home/jamey/projects/llm-inference/llm-inference/build-release/CMakeFiles/edit_cache.dir
-/home/jamey/projects/llm-inference/llm-inference/build-release/CMakeFiles/rebuild_cache.dir
