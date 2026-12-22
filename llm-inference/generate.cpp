@@ -4,18 +4,22 @@
 #include <format>
 #include <algorithm>
 #include <limits>
+#include <chrono>
+#include <iostream>
 
 std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std::string, Tensor>& weights,
                         const Config& cfg, size_t max_new) {
     size_t T = tokens.size();
-    if (T == 0) throw std::runtime_error("empty token vector");
-    
+    if (T == 0)        throw std::runtime_error("empty token vector");
+    if (T > cfg.n_ctx) throw std::runtime_error("Token count exceeds max context");
+
     // Upper bound for max tokens
     size_t T_max = std::min(T + max_new, cfg.n_ctx);
     size_t vocab = cfg.vocab;
-    if (T > cfg.n_ctx) throw std::runtime_error("Token count exceeds max context");
     
     tokens.reserve(T_max);
+
+    auto start = std::chrono::steady_clock::now();
     for (size_t i = 0; i < (T_max - T); i++) {
         Tensor logits = forward(tokens, weights, cfg);
 
@@ -24,7 +28,11 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
         if (new_tok == cfg.eos_token) break;
         tokens.push_back(new_tok);
     }
+    auto end = std::chrono::steady_clock::now();
+    double seconds = std::chrono::duration<double>(end - start).count();
+    double tok_s = (tokens.size() - T) / seconds;
 
+    std::cerr << tok_s << " tokens/s" << std::endl;
     return tokens;
 }
 
@@ -40,7 +48,7 @@ int parse_token(const std::string& s) {
                 throw std::runtime_error("tokens must be positive integer values"); 
             }
             return tok;
-        } catch(std::invalid_argument) {
+        } catch(const std::invalid_argument&) {
             throw std::runtime_error("tokens must be integer values");
         }
 }
@@ -48,7 +56,7 @@ int parse_token(const std::string& s) {
 int argmax(const Tensor& logits , std::size_t size, std::size_t vocab) {
     float val;
     float max_val=-std::numeric_limits<float>::infinity();
-    std::size_t max_idx;
+    std::size_t max_idx = 0;
     std::size_t start_idx = vocab * (size - 1);
     for(size_t i = 0; i < vocab; i++) {
         val = logits.data[(start_idx) + i];

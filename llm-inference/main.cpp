@@ -24,19 +24,20 @@ int main(int argc, char** argv) {
         
         const Config cfg;
         size_t max_new = 20;
-        std::vector<int> tokens(argc - 2);
+        std::vector<int> tokens;
 
         for(int i = 3; i < argc; i++) {
             if (std::string(argv[i]) == "--max-new") {
-                if (i == argc - 2) throw std::runtime_error("flag must be followed by a value");
+                if (i + 1 >= argc) throw std::runtime_error("flag must be followed by a value");
                 max_new = static_cast<std::size_t>(std::stoi(argv[i+1]));
                 i += 1;
+                continue;
             }
-            tokens[i - 3] = parse_token(argv[i]);
+            tokens.push_back(parse_token(argv[i]));
         }
 
         std::vector<int> out = generate(tokens, weights, cfg, max_new);
-        // for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
+        for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
