@@ -8,6 +8,7 @@ KVCache::KVCache(const Config& cfg) :
     n_ctx(cfg.n_ctx),
     n_embd(cfg.n_embd),
     n_head(cfg.n_head),
+    head_dim(n_embd / n_head),
     len_(0), 
     keys_(n_layer * n_ctx * n_embd , 0.0f),   // max sizes for both k and v
     vals_(n_layer * n_ctx * n_embd , 0.0f) {
@@ -17,8 +18,6 @@ size_t KVCache::offset(size_t layer, size_t token, size_t head) const{
     assert(token < n_ctx);
     assert(layer < n_layer);
     assert(head < n_head);
-
-    size_t head_dim = n_embd / n_head;
 
     return (layer * n_ctx * n_embd) + (token * n_embd) + (head * head_dim); 
 }

@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
         }
 
         std::vector<int> out = generate(tokens, weights, cfg, max_new);
-        // for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
+        for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

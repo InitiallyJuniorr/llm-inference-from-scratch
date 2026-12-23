@@ -4,6 +4,7 @@
 #include <format>
 #include <algorithm>
 #include <limits>
+#include "kvcache.h"
 
 std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std::string, Tensor>& weights,
                         const Config& cfg, size_t max_new) {
@@ -14,10 +15,11 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
     size_t T_max = std::min(T + max_new, cfg.n_ctx);
     size_t vocab = cfg.vocab;
     if (T > cfg.n_ctx) throw std::runtime_error("Token count exceeds max context");
-    
+    KVCache cache(cfg);
+
     tokens.reserve(T_max);
     for (size_t i = 0; i < (T_max - T); i++) {
-        Tensor logits = forward(tokens, weights, cfg);
+        Tensor logits = forward_cached(tokens, weights, cfg, cache);
 
         // Select best token
         int new_tok = argmax(logits, tokens.size(),vocab);
@@ -40,7 +42,7 @@ int parse_token(const std::string& s) {
                 throw std::runtime_error("tokens must be positive integer values"); 
             }
             return tok;
-        } catch(std::invalid_argument) {
+        } catch(const std::invalid_argument&) {
             throw std::runtime_error("tokens must be integer values");
         }
 }

@@ -22,6 +22,7 @@ class KVCache {
         size_t n_ctx;  
         size_t n_embd;
         size_t n_head;
+        size_t head_dim;
         size_t len_;           // num of tokens stores so far
         std::vector<float> keys_;
         std::vector<float> vals_;
