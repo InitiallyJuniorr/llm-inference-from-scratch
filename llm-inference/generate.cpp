@@ -6,6 +6,7 @@
 #include <limits>
 #include <chrono>
 #include <iostream>
+#include "kvcache.h"
 
 std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std::string, Tensor>& weights,
                         const Config& cfg, size_t max_new) {
@@ -16,12 +17,13 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
     // Upper bound for max tokens
     size_t T_max = std::min(T + max_new, cfg.n_ctx);
     size_t vocab = cfg.vocab;
-    
+    KVCache cache(cfg);
+
     tokens.reserve(T_max);
 
     auto start = std::chrono::steady_clock::now();
     for (size_t i = 0; i < (T_max - T); i++) {
-        Tensor logits = forward(tokens, weights, cfg);
+        Tensor logits = forward_cached(tokens, weights, cfg, cache);
 
         // Select best token
         int new_tok = argmax(logits, tokens.size(),vocab);

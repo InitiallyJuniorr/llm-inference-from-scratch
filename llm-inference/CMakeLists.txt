@@ -12,7 +12,7 @@ endif()
 
 option(SANITIZE "Build with AddressSanitizer" OFF)
 
-add_executable(engine main.cpp loader.cpp check.cpp forward.cpp generate.cpp)
+add_executable(engine main.cpp loader.cpp check.cpp forward.cpp generate.cpp kvcache.cpp)
 target_compile_options(engine PRIVATE -Wall -Wextra -Wno-dangling-reference)
 
 if(SANITIZE)
