@@ -26,9 +26,12 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
         Tensor logits = forward_cached(tokens, weights, cfg, cache);
 
         // Select best token
-        int new_tok = argmax(logits, tokens.size(),vocab);
+        //std::cerr << i << std::endl;
+        int new_tok = argmax(logits, 1 ,vocab);
+        //std::cerr << i << "1" << std::endl;
         if (new_tok == cfg.eos_token) break;
         tokens.push_back(new_tok);
+        //std::cerr << i << "2" << std::endl;
     }
     auto end = std::chrono::steady_clock::now();
     double seconds = std::chrono::duration<double>(end - start).count();
@@ -61,6 +64,9 @@ int argmax(const Tensor& logits , std::size_t size, std::size_t vocab) {
     std::size_t max_idx = 0;
     std::size_t start_idx = vocab * (size - 1);
     for(size_t i = 0; i < vocab; i++) {
+        // std::cerr << "argmax: " << i << std::endl << start_idx << std::endl;
+        // std::cerr << "logits size: " << logits.data.size() << std::endl;
+        // std::cerr << "input size:" << size << std::endl;
         val = logits.data[(start_idx) + i];
         if (val > max_val) {
             max_val = val;

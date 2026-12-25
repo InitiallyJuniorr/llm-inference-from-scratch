@@ -1,6 +1,10 @@
 build-release/
+build/
+.venv/
+*.safetensors
 ids.txt
 ids_out.txt
 output.txt
 expected.txt
 actual.txt
+prompt.txt
