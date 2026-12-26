@@ -4,7 +4,7 @@
 #include "kvcache.h"
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg);
-Tensor embed(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg);
+Tensor embed_cached(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg, std::size_t pos);
 Tensor layer_norm(const Tensor& x, const Tensor& gamma, const Tensor& beta, const Config& cfg);
 Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b);
 Tensor attention(const Tensor& qkv, const Config& cfg);

@@ -9,7 +9,7 @@
 #include "kvcache.h"
 
 std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std::string, Tensor>& weights,
-                        const Config& cfg, size_t max_new) {
+                        const Config& cfg, size_t max_new, bool cached) {
     size_t T = tokens.size();
     if (T == 0)        throw std::runtime_error("empty token vector");
     if (T > cfg.n_ctx) throw std::runtime_error("Token count exceeds max context");
@@ -22,12 +22,24 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
     tokens.reserve(T_max);
 
     auto start = std::chrono::steady_clock::now();
+
+    // Fill in the kache -- forward_cached takes only tokens.back()
+    for(size_t i = 0; i < tokens.size() - 1; i++) {
+        if (cached == false) break;
+        std::vector<int> token_ = { tokens[i] };
+        Tensor t_ = forward_cached(token_, weights, cfg, cache);
+    }
+
     for (size_t i = 0; i < (T_max - T); i++) {
-        Tensor logits = forward_cached(tokens, weights, cfg, cache);
+        Tensor logits = 
+            cached ? 
+            forward_cached(tokens, weights, cfg, cache) :
+            forward(tokens, weights, cfg);
 
         // Select best token
-        //std::cerr << i << std::endl;
-        int new_tok = argmax(logits, 1 ,vocab);
+        //std::cerr << i << std::endl
+        std::size_t size_ = cached ? 1 : tokens.size();
+        int new_tok = argmax(logits, size_ ,vocab);
         //std::cerr << i << "1" << std::endl;
         if (new_tok == cfg.eos_token) break;
         tokens.push_back(new_tok);

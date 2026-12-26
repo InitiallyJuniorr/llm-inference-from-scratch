@@ -36,7 +36,16 @@ int main(int argc, char** argv) {
             tokens.push_back(parse_token(argv[i]));
         }
 
-        std::vector<int> out = generate(tokens, weights, cfg, max_new);
+
+        const Tensor& wte = get(weights, "wte.weight"); 
+        const Tensor& wpe = get(weights, "wpe.weight");
+
+        std::cerr << "NOT CACHED: \n";
+        std::vector<int> out = generate(tokens, weights, cfg, max_new, false);
+        for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
+
+        std::cerr << "CACHED: \n";
+        out = generate(tokens, weights, cfg, max_new, true);
         for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
     } catch(const std::exception& e) {

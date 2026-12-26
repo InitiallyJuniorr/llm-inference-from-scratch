@@ -33,7 +33,7 @@ Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, 
     return out;
 }
 
-Tensor embed(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
+Tensor embed_cached(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg, std::size_t pos) {
     size_t n_embd = cfg.n_embd;
     Tensor out;
     out.shape = {1, n_embd};
@@ -42,9 +42,10 @@ Tensor embed(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
     if (id < 0) throw std::runtime_error("negative token id");
     size_t row = static_cast<size_t>(id);
     if (row >= cfg.vocab) throw std::runtime_error("token id out of range");
+    if (pos >= cfg.n_ctx) throw std::runtime_error("position is too great");
 
     for (size_t j = 0; j < n_embd ; j++) {
-        out.data[j] = wte.data[row * n_embd + j] + wpe.data[row * n_embd + j];
+        out.data[j] = wte.data[row * n_embd + j] + wpe.data[pos * n_embd + j];
     }
 
     return out;
@@ -363,12 +364,14 @@ Tensor forward_cached(const std::vector<int>& tokens, const std::unordered_map<s
     const Tensor& wte = get(weights, "wte.weight"); 
     const Tensor& wpe = get(weights, "wpe.weight");
     int token = tokens.back();
-    Tensor x = embed(token, wte, wpe, cfg);
+    Tensor x = embed_cached(token, wte, wpe, cfg, cache.count());
+    
 
     for (size_t i = 0; i < cfg.n_layer; i++) {
         x = block_cached(x, weights, i, cfg, cache);
     }
 
+    cache.advance();
     const Tensor& lnf_g = get(weights, "ln_f.weight");
     const Tensor& lnf_b = get(weights, "ln_f.bias");
     x = layer_norm(x, lnf_g, lnf_b, cfg); 
