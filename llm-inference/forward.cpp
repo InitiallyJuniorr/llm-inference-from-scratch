@@ -96,6 +96,7 @@ Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
     out.shape = {T, n_out};
     out.data.resize(T * n_out);
 
+    // out[t][o] = b[o]
     for(size_t o = 0; o < n_out; o++) {
         float init = b.data[o];
         for(size_t t = 0; t < T; t++) {
@@ -103,27 +104,20 @@ Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
         }
     }
 
-    // out[t][o] = b[o] + sum over i of x[t][i] * W[i][o]
+    // out[t][o] += sum over i of x[t][i] * W[i][o]  
     for(size_t t = 0; t < T; t++) {
+        // points straight into out.data
+        float* y = out.data.data() + t * n_out;  
+        #pragma omp parallel for reduction(+: y[:n_out])
         for(size_t i = 0; i < n_in; i++) {
             for(size_t o = 0; o < n_out; o++) {
-                out.data[t * n_out + o] += x.data[t * n_in + i] * W.data[i * n_out + o];
+                y[o] += x.data[t * n_in + i] * W.data[i * n_out + o];
             }
         }
     }
 
     return out;
 }
-
-    // for(size_t t = 0; t < T; t++) {
-    //     for(size_t o = 0; o < n_out; o++) {
-    //         float sum = b.data[o];
-    //         for(size_t i = 0; i < n_in; i++) {
-    //             sum +=  x.data[t * n_in + i] * W.data[i * n_out + o];
-    //         }
-    //         out.data[t * n_out + o] = sum;
-    //     }
-    // }
 
 Tensor attention(const Tensor& qkv, const Config& cfg) {
     size_t n =      cfg.n_embd;
