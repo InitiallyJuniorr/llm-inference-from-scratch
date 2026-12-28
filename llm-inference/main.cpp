@@ -6,6 +6,7 @@
 #include "check.h"
 #include "generate.h"
 #include <vector>
+#include <cassert>
 
 // Hardcoded tokens for test prompt "test 1 2 3"
 std::vector<int> tokens = {9288, 352, 362, 513};
@@ -37,19 +38,18 @@ int main(int argc, char** argv) {
         }
 
 
-        const Tensor& wte = get(weights, "wte.weight"); 
-        const Tensor& wpe = get(weights, "wpe.weight");
+        // const Tensor& wte = get(weights, "wte.weight"); 
+        // const Tensor& wpe = get(weights, "wpe.weight");
 
         std::vector<int> out;
         // std::cerr << "NOT CACHED: \n";
         // std::vector<int> out = generate(tokens, weights, cfg, max_new, false);
         // for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
-        std::cerr << "CACHED: \n";
+        // std::cerr << "CACHED: \n";
         out = generate(tokens, weights, cfg, max_new, true);
         for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
         std::cerr << "avg ms per logits: " << logits_mseconds / logits_calls << std::endl;
-
 
     } catch(const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

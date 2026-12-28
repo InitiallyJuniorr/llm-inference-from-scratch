@@ -3,8 +3,9 @@
 #include "config.h"
 #include "kvcache.h"
 
-inline double logits_mseconds = 0.0;
+inline double logits_mseconds = 0.0f;
 inline int    logits_calls   = 0;
+inline constexpr size_t unroll = 16;
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg);
 Tensor embed_cached(int id, const Tensor& wte, const Tensor& wpe, const Config& cfg, std::size_t pos);

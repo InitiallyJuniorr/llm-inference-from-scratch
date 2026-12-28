@@ -6,6 +6,7 @@
 #include <numbers>
 #include "loader.h"
 #include <chrono>
+#include <cassert>
 
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
@@ -271,19 +272,26 @@ Tensor logits(const Tensor& x_final, const Tensor& wte, const Config& cfg) {
     out.shape = {T, vocab};
     out.data.assign(T * vocab, 0.0f);
 
+    assert(n % unroll == 0);
     auto start = std::chrono::steady_clock::now();
 
     for(size_t t = 0; t < T; t++) {
+        #pragma omp parallel for num_threads(16)
         for(size_t v = 0; v < vocab; v++) {
-            for(size_t j = 0; j < n; j++) {
-                out.data[t*vocab + v] += x_final.data[t*n + j] * wte.data[v*n + j]; 
+            float arr[unroll] = {0.0f};
+            float sum = 0.0f;
+            for(size_t j = 0; j < n / unroll; j++) {
+                for(size_t u = 0; u < unroll; u++) {
+                    arr[u] += x_final.data[t*n + j*unroll + u] * wte.data[v*n + j*unroll + u];
+                }
             }
+            for(size_t i = 0; i < unroll; i++) sum += arr[i];
+            out.data[t*vocab + v] = sum;
         }
     }
 
     auto end = std::chrono::steady_clock::now();
     double ms = std::chrono::duration<double>(end - start).count() * 1000;
-
     logits_mseconds += ms;
 
     return out;
