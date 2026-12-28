@@ -108,7 +108,7 @@ Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
     for(size_t t = 0; t < T; t++) {
         // points straight into out.data
         float* y = out.data.data() + t * n_out;  
-        #pragma omp parallel for reduction(+: y[:n_out])
+        #pragma omp parallel for reduction(+: y[:n_out]) num_threads(16)
         for(size_t i = 0; i < n_in; i++) {
             for(size_t o = 0; o < n_out; o++) {
                 y[o] += x.data[t * n_in + i] * W.data[i * n_out + o];
