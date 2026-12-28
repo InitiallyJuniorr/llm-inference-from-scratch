@@ -1,6 +1,8 @@
 #include "ops.h"
 #include "cuda_check.h"
 #include <stdexcept>
+#include <numbers>
+#include <cmath>
 
 // Grid replaces: loop over els
 // Each thread owns: el of v
@@ -28,6 +30,31 @@ void gpu::add(float* d_x, const float* d_y, int n){
     CUDA_CHECK(cudaGetLastError());
 }
 
+// Grid replaces: loop over els
+// Each thread: owns el of v
+// Loop inside: 
+// Estimate (launch assumed 4 us):
+//  n = 3072:      t_launch + max(0.03us, ~0.029 us) -> ~7us,  limited by launch
+//  n = 3,145,728: t_launch + max(26us, 4us)         -> ~33us, limited by memory (assuming launche ~6.8 based on prev tests)     
+
+__global__ void kernel_gelu(float* d_x, int n)
+{
+    const int i = blockDim.x * blockIdx.x + threadIdx.x;
+    const float sqrt_2_div_pi = std::sqrt(2 / std::numbers::pi_v<float>);
+    if (i < n) 
+    {
+        d_x[i] = 0.5 * d_x[i] * (1 + std::tanh(sqrt_2_div_pi * (d_x[i] + 0.044715f * d_x[i] * d_x[i] * d_x[i])));
+    }
+}
+
 void gpu::gelu(float* d_x, int n)
 {
+    if(n == 0) return;
+    if(n < 0 ) throw std::runtime_error("kernel cannot perform gelu on -n elements");
+
+    const int block_size = 256;
+    const int num_blocks = (n + block_size - 1) / block_size;
+    kernel_gelu<<<num_blocks, block_size>>>(d_x, n);
+
+    CUDA_CHECK(cudaGetLastError());
 }
