@@ -8,3 +8,5 @@ output.txt
 expected.txt
 actual.txt
 prompt.txt
+test.sh
+full_run.sh

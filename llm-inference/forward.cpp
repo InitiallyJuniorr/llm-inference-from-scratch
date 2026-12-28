@@ -5,6 +5,8 @@
 #include <iostream>
 #include <numbers>
 #include "loader.h"
+#include <chrono>
+
 
 Tensor embed(const std::vector<int>& ids, const Tensor& wte, const Tensor& wpe, const Config& cfg) {
     size_t T = ids.size();
@@ -93,19 +95,34 @@ Tensor linear(const Tensor& x, const Tensor& W, const Tensor& b) {
     out.shape = {T, n_out};
     out.data.resize(T * n_out);
 
-    // out[t][o] = b[o] + sum over i of x[t][i] + W[i][o]
+    for(size_t o = 0; o < n_out; o++) {
+        float init = b.data[o];
+        for(size_t t = 0; t < T; t++) {
+            out.data[t * n_out + o] = init; 
+        }
+    }
+
+    // out[t][o] = b[o] + sum over i of x[t][i] * W[i][o]
     for(size_t t = 0; t < T; t++) {
-        for(size_t o = 0; o < n_out; o++) {
-            float sum = b.data[o];
-            for(size_t i = 0; i < n_in; i++) {
-                sum +=  x.data[t * n_in + i] * W.data[i * n_out + o];
+        for(size_t i = 0; i < n_in; i++) {
+            for(size_t o = 0; o < n_out; o++) {
+                out.data[t * n_out + o] += x.data[t * n_in + i] * W.data[i * n_out + o];
             }
-            out.data[t * n_out + o] = sum;
         }
     }
 
     return out;
 }
+
+    // for(size_t t = 0; t < T; t++) {
+    //     for(size_t o = 0; o < n_out; o++) {
+    //         float sum = b.data[o];
+    //         for(size_t i = 0; i < n_in; i++) {
+    //             sum +=  x.data[t * n_in + i] * W.data[i * n_out + o];
+    //         }
+    //         out.data[t * n_out + o] = sum;
+    //     }
+    // }
 
 Tensor attention(const Tensor& qkv, const Config& cfg) {
     size_t n =      cfg.n_embd;
@@ -254,6 +271,8 @@ Tensor logits(const Tensor& x_final, const Tensor& wte, const Config& cfg) {
     out.shape = {T, vocab};
     out.data.assign(T * vocab, 0.0f);
 
+    auto start = std::chrono::steady_clock::now();
+
     for(size_t t = 0; t < T; t++) {
         for(size_t v = 0; v < vocab; v++) {
             for(size_t j = 0; j < n; j++) {
@@ -261,6 +280,11 @@ Tensor logits(const Tensor& x_final, const Tensor& wte, const Config& cfg) {
             }
         }
     }
+
+    auto end = std::chrono::steady_clock::now();
+    double ms = std::chrono::duration<double>(end - start).count() * 1000;
+
+    logits_mseconds += ms;
 
     return out;
 }
@@ -375,5 +399,6 @@ Tensor forward_cached(const std::vector<int>& tokens, const std::unordered_map<s
     const Tensor& lnf_g = get(weights, "ln_f.weight");
     const Tensor& lnf_b = get(weights, "ln_f.bias");
     x = layer_norm(x, lnf_g, lnf_b, cfg); 
+    logits_calls += 1;
     return logits(x, wte, cfg);
 }

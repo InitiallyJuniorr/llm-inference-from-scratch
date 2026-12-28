@@ -1,32 +1,43 @@
 GPT-2 SMALL (124M, FP32) - GENERATION SPEED
-2026-12-25
- 
+2026-12-26
+
 Conditions: greedy decoding, 6-token prompt, 100 new tokens
 Hardware:   Ryzen 9 9950X3D, RTX 5080, WSL2
 Timing:     prompt + generation, weight loading excluded
 Build:      engine at -O2, single thread
- 
+PyTorch:    best of 3 after one warm-up run
+
                           tokens per second
                        no cache      KV cache    cache gain
 -----------------------------------------------------------
 Engine   CPU  1 thr       0.154          7.35         47.8x
-PyTorch  CPU  1 thr       8.81          49.88          5.7x
-PyTorch  CPU 16 thr      24.34          45.04          1.9x
+PyTorch  CPU  1 thr       8.81          51.83          5.9x
+PyTorch  CPU  4 thr          -          53.91             -
 PyTorch  RTX 5080       275.89         259.89          0.9x
 -----------------------------------------------------------
- 
-With KV cache (1 # = 6.5 tokens/s)
- 
+
+With KV cache, tokens/s (bar scale: each # is about 6.5)
+
 Engine   CPU  1 thr  | #                                             7.35
-PyTorch  CPU 16 thr  | #######                                      45.04
-PyTorch  CPU  1 thr  | ########                                     49.88
+PyTorch  CPU  1 thr  | ########                                     51.83
+PyTorch  CPU  4 thr  | ########                                     53.91
 PyTorch  RTX 5080    | ########################################    259.89
- 
-Gap to PyTorch, CPU 1 thread, KV cache: 6.8x
- 
- 
+
+PyTorch is faster than the engine by:
+  7.1x  one thread each
+  7.3x  engine at 1 thread, PyTorch at its best (4 threads)
+
+
+PYTORCH CPU THREAD SWEEP (KV cache)
+
+Threads       1      2      4      6      8     12     16
+tokens/s  51.83  52.01  53.91  53.77  53.25  49.86  45.28
+
+3 to 8 threads are effectively tied.
+
+
 ENGINE PROGRESS (CPU, KV cache, same conditions)
- 
+
 Change                              tokens/s    vs previous
 -----------------------------------------------------------
 Baseline                                7.35              -
@@ -35,5 +46,5 @@ Loop order in linear
 logits
 OpenMP (threads: __)
 -----------------------------------------------------------
-Target: 49.88 (PyTorch, 1 thread)
- 
+Target, 1 thread:    51.83
+Target, any threads: 53.91

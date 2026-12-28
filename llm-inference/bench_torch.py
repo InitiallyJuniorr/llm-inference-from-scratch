@@ -20,7 +20,7 @@ def run(use_cache):
     if device == "cuda": torch.cuda.synchronize()
     return n / (time.perf_counter() - start)
 
-for use_cache in (False, True):
+for use_cache in (True,):
     run(use_cache)                        # warm-up, not counted
     best = max(run(use_cache) for _ in range(3))
     print(f"{device} threads={threads} cache={use_cache}: {best:.2f} tokens/s")
