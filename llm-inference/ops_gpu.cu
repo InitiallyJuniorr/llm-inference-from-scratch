@@ -21,7 +21,7 @@ __global__ void kernel_add(float* d_x, const float* d_y, int n)
 
 void gpu::add(float* d_x, const float* d_y, int n){
     if(n == 0) return;
-    if(n <  0) throw std::runtime_error("kernel cannot add -n elements");
+    if(n <  0) throw std::runtime_error("kernel cannot add negative size");
 
     const int block_size = 256;
     const int num_blocks = (n + block_size - 1) / block_size;
@@ -50,7 +50,7 @@ __global__ void kernel_gelu(float* d_x, int n)
 void gpu::gelu(float* d_x, int n)
 {
     if(n == 0) return;
-    if(n < 0 ) throw std::runtime_error("kernel cannot perform gelu on -n elements");
+    if(n < 0 ) throw std::runtime_error("kernel cannot perform gelu on negative size");
 
     const int block_size = 256;
     const int num_blocks = (n + block_size - 1) / block_size;
@@ -58,3 +58,36 @@ void gpu::gelu(float* d_x, int n)
 
     CUDA_CHECK(cudaGetLastError());
 }
+
+// Grid replaces:
+// Thread owns:
+// loop remains:
+__global__ void kernel_linear(const float* d_x, const float* d_w, const float* d_b, float* d_y,
+            int n_in, int n_out) 
+{
+    const int o = blockDim.x * blockIdx.x + threadIdx.x;
+    if(o < n_out) {
+        float total = d_b[o];
+
+        for(int i = 0; i < n_in; ++i) {
+            total += d_x[i] * d_w[n_out * i + o];
+        } 
+        d_y[o] = total;
+    }
+}
+
+void gpu::linear(const float* d_x, const float* d_w, const float* d_b, float* d_y,
+            int n_in, int n_out) 
+{
+    if(n_in == 0 || n_out == 0) return;
+    if(n_in < 0  || n_out <  0) throw std::runtime_error("kernell cannot perform linear on negative size");
+
+    const int block_size = 256;
+    const int num_blocks = (n_out + block_size - 1) / block_size;
+    kernel_linear<<<num_blocks, block_size>>>(d_x, d_w, d_b, d_y, n_in, n_out);
+
+    CUDA_CHECK(cudaGetLastError());
+}
+
+
+void gpu::logits(const float* d_x, const float* d_wte, float* d_y, int D, int V) {}
