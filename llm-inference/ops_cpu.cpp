@@ -10,7 +10,7 @@ void cpu::add(float* h_x, const float* h_y, int n)
     a.data.assign(h_x, h_x + n);
 
     Tensor b;
-    b.shape = {1, n};
+    b.shape = {1, static_cast<size_t>(n)};
     b.data.assign(h_y, h_y + n);
 
     a = res_add(a, b);

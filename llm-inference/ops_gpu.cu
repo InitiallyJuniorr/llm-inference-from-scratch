@@ -25,8 +25,8 @@ void gpu::add(float* d_x, const float* d_y, int n){
 
     const int block_size = 256;
     const int num_blocks = (n + block_size - 1) / block_size;
-    kernel_add<<< num_blocks, block_size>>>(d_x, d_y, n);
 
+    kernel_add<<< num_blocks, block_size>>>(d_x, d_y, n);
     CUDA_CHECK(cudaGetLastError());
 }
 
@@ -43,7 +43,7 @@ __global__ void kernel_gelu(float* d_x, int n)
     const float sqrt_2_div_pi = std::sqrt(2 / std::numbers::pi_v<float>);
     if (i < n) 
     {
-        d_x[i] = 0.5 * d_x[i] * (1 + std::tanh(sqrt_2_div_pi * (d_x[i] + 0.044715f * d_x[i] * d_x[i] * d_x[i])));
+        d_x[i] = 0.5f * d_x[i] * (1.0f + std::tanh(sqrt_2_div_pi * (d_x[i] + 0.044715f * d_x[i] * d_x[i] * d_x[i])));
     }
 }
 
@@ -54,8 +54,8 @@ void gpu::gelu(float* d_x, int n)
 
     const int block_size = 256;
     const int num_blocks = (n + block_size - 1) / block_size;
-    kernel_gelu<<<num_blocks, block_size>>>(d_x, n);
 
+    kernel_gelu<<<num_blocks, block_size>>>(d_x, n);
     CUDA_CHECK(cudaGetLastError());
 }
 
@@ -80,12 +80,12 @@ void gpu::linear(const float* d_x, const float* d_w, const float* d_b, float* d_
             int n_in, int n_out) 
 {
     if(n_in == 0 || n_out == 0) return;
-    if(n_in < 0  || n_out <  0) throw std::runtime_error("kernell cannot perform linear on negative size");
+    if(n_in < 0  || n_out <  0) throw std::runtime_error("kernel cannot perform linear on negative size");
 
     const int block_size = 256;
     const int num_blocks = (n_out + block_size - 1) / block_size;
-    kernel_linear<<<num_blocks, block_size>>>(d_x, d_w, d_b, d_y, n_in, n_out);
 
+    kernel_linear<<<num_blocks, block_size>>>(d_x, d_w, d_b, d_y, n_in, n_out);
     CUDA_CHECK(cudaGetLastError());
 }
 
@@ -105,12 +105,83 @@ __global__ void kernel_logits(const float* d_x, const float* d_wte, float* d_y, 
 void gpu::logits(const float* d_x, const float* d_wte, float* d_y, int D, int V) 
 {
     if(D == 0 || V == 0) return;
-    if(D <  0 || V <  0) throw std::runtime_error("kernell cannot perform logits on negative size");
+    if(D <  0 || V <  0) throw std::runtime_error("kernel cannot perform logits on negative size");
 
     const int block_size = 256;
     const int num_blocks = (V + block_size - 1) / block_size;
 
     kernel_logits<<<num_blocks, block_size>>>(d_x, d_wte, d_y, D, V);
+    CUDA_CHECK(cudaGetLastError());
+}
 
+__global__ void kernel_layer_norm(const float* d_x, const float* d_w, const float* d_b, float* d_y, int D)
+{
+    const     int i = blockDim.x * blockIdx.x + threadIdx.x;
+    constexpr int norm_block =                          256;
+
+    if (i < D) {
+        __shared__ float partial[norm_block];
+        float sum = 0.0f;
+        for(int j = 0; i + j < D; j += norm_block) sum += d_x[i + j];
+        partial[i] = sum;
+        __syncthreads();
+
+        for(int j = norm_block / 2; j > 0; j /= 2) {
+            if (i < j) partial[i] += partial[i + j];
+            __syncthreads();
+        }
+
+        float mean = partial[0] / D;
+        sum = 0.0f;
+        for(int j = 0; i + j < D; j+= norm_block) {
+            float x = d_x[i + j];
+            sum += (x - mean) * (x - mean);
+        }
+        partial[i] = sum;
+        __syncthreads();
+
+         for(int j = norm_block / 2; j > 0; j /= 2) {
+            if (i < j) partial[i] += partial[i + j];
+            __syncthreads();
+        }
+
+        float var = partial[0] / D;
+        constexpr float tol = 1e-5f;
+        for(int j = 0; i + j < D; j += norm_block) {
+            d_y[i + j] = ((d_x[i + j] - mean) / (std::sqrt(var + tol))) * d_w[i + j] + d_b[i + j]; 
+        }
+    }
+}
+
+void gpu::layer_norm(const float* d_x, const float* d_w, const float* d_b, float* d_y, int D)
+{
+    if(D == 0) return;
+    if(D <  0) throw std::runtime_error("kernel cannot perform layer_norm on negative size");
+
+    const int block_size = 256;
+    const int num_blocks = 1;
+
+    // grid size must be 1 as all threads must share the same mean (requires same block)
+    kernel_layer_norm<<<num_blocks, block_size>>>(d_x, d_w, d_b, d_y, D);
+    CUDA_CHECK(cudaGetLastError());
+}
+
+__global__ void kernel_embed(int token, int pos, const float* d_wte, const float* d_wpe, float* d_y, int D) 
+{
+    const int i = blockDim.x * blockIdx.x + threadIdx.x;
+    
+    d_y[i] =  d_wte[token * D + i] + d_wpe[pos * D + i];
+}
+
+
+void gpu::embed(int token, int pos, const float* d_wte, const float* d_wpe, float* d_y, int D)
+{
+    if(D == 0) return;
+    if(pos < 0 || token < 0 || D < 0) throw std::runtime_error("embed cannot take negative integer values");
+
+    const int block_size = 256;
+    const int num_blocks = (D + block_size - 1) / block_size;
+
+    kernel_embed<<<num_blocks, block_size>>>(token, pos, d_wte, d_wpe, d_y, D);
     CUDA_CHECK(cudaGetLastError());
 }

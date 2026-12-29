@@ -53,9 +53,12 @@ if(ENGINE_CUDA)
     "SHELL:-Xptxas --warn-on-double-precision-use")
   target_link_libraries(engine PRIVATE engine_gpu)
 
- add_executable(test_elementwise tests/test_elementwise.cpp)
+  add_executable(test_elementwise tests/test_elementwise.cpp)
   target_link_libraries(test_elementwise PRIVATE engine_cpu engine_gpu)
 
   add_executable(test_linear tests/test_linear.cpp)
   target_link_libraries(test_linear PRIVATE engine_gpu)
+
+  add_executable(test_norm_embed tests/test_norm_embed.cpp)
+  target_link_libraries(test_norm_embed PRIVATE engine_gpu)
 endif()
