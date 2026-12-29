@@ -89,5 +89,28 @@ void gpu::linear(const float* d_x, const float* d_w, const float* d_b, float* d_
     CUDA_CHECK(cudaGetLastError());
 }
 
+__global__ void kernel_logits(const float* d_x, const float* d_wte, float* d_y, int D, int V) 
+{
+    const int v = blockDim.x * blockIdx.x + threadIdx.x;
+    if (v < V) {
+        float total = 0.0f;
+        for(int i = 0; i < D; ++i) {
+            total += d_x[i] * d_wte[v * D + i];
+        }
+        d_y[v] = total;
+    }
+}
 
-void gpu::logits(const float* d_x, const float* d_wte, float* d_y, int D, int V) {}
+// D is n_embd
+void gpu::logits(const float* d_x, const float* d_wte, float* d_y, int D, int V) 
+{
+    if(D == 0 || V == 0) return;
+    if(D <  0 || V <  0) throw std::runtime_error("kernell cannot perform logits on negative size");
+
+    const int block_size = 256;
+    const int num_blocks = (V + block_size - 1) / block_size;
+
+    kernel_logits<<<num_blocks, block_size>>>(d_x, d_wte, d_y, D, V);
+
+    CUDA_CHECK(cudaGetLastError());
+}
