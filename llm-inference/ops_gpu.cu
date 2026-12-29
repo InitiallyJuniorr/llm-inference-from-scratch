@@ -185,3 +185,57 @@ void gpu::embed(int token, int pos, const float* d_wte, const float* d_wpe, floa
     kernel_embed<<<num_blocks, block_size>>>(token, pos, d_wte, d_wpe, d_y, D);
     CUDA_CHECK(cudaGetLastError());
 }
+
+__global__ void kernel_store_kv(const float* d_qkv, float* d_keys, float* d_vals, int pos, int D)
+{
+    const int i = blockDim.x * blockIdx.x + threadIdx.x;
+
+    if (i < D) {
+        d_keys[pos * D + i] = d_qkv[    D + i];
+        d_vals[pos * D + i] = d_qkv[2 * D + i];
+    }
+}
+
+void gpu::store_kv(const float* d_qkv, float* d_keys, float* d_vals, int pos, int D) 
+{
+    if(D == 0) return;
+    if(pos < 0 || D < 0) throw std::runtime_error("attn cannot take negative integer values");
+
+    const int block_size = 256;
+    const int num_blocks = (D + block_size - 1) / block_size;
+
+    kernel_store_kv<<<num_blocks, block_size>>>(d_qkv, d_keys, d_vals, pos, D);
+    CUDA_CHECK(cudaGetLastError());
+}   
+
+__global__ void kernel_scores(const float* d_qkv, const float* d_keys, float* d_scores, int n, int H, int D)
+{
+    const int i = blockDim.x * blockIdx.x + threadIdx.x;
+    const int h = i / n;
+    const int t = i % n;
+
+    if (i < H * n) {
+        const int   head_dim   =                                           D / H;
+        const float inv_sqrt_d =  1.0f / std::sqrt(static_cast<float>(head_dim));
+
+        float score = 0.0f;
+        for(int e = 0; e < head_dim; ++e) score += d_qkv[h * head_dim + e] * d_keys[t * D + h * head_dim + e];
+        d_scores[i] = inv_sqrt_d * score;
+    }
+}
+
+void gpu::scores(const float* d_qkv, const float* d_keys, float* d_scores, int n, int H, int D) 
+{
+    if(D == 0) return;
+    if(H < 0 || D < 0 || n < 0) throw std::runtime_error("attn cannot take negative integer values");
+
+    const int block_size = 256;
+    const int num_blocks = (H * n + block_size - 1) / block_size;
+
+    kernel_scores<<<num_blocks, block_size>>>(d_qkv, d_keys, d_scores, n, H, D);
+    CUDA_CHECK(cudaGetLastError());
+}
+
+void gpu::softmax(float* d_scores, int n, int H){}
+void gpu::weighted_sum(const float* d_weights, const float* d_vals, float* d_y,
+                  int n, int H, int D){}

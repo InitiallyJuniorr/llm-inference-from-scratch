@@ -61,4 +61,7 @@ if(ENGINE_CUDA)
 
   add_executable(test_norm_embed tests/test_norm_embed.cpp)
   target_link_libraries(test_norm_embed PRIVATE engine_gpu)
+
+  add_executable(test_attention tests/test_attention.cpp)
+  target_link_libraries(test_attention PRIVATE engine_gpu)
 endif()
