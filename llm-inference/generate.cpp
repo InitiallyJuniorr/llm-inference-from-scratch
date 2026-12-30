@@ -7,33 +7,41 @@
 #include <chrono>
 #include <iostream>
 #include "kvcache.h"
+#include "forward_gpu.h"
 
 std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std::string, Tensor>& weights,
-                        const Config& cfg, size_t max_new, bool cached) {
+                        const Config& cfg, size_t max_new, bool cached, bool gpu) {
     size_t T = tokens.size();
     if (T == 0)        throw std::runtime_error("empty token vector");
     if (T > cfg.n_ctx) throw std::runtime_error("Token count exceeds max context");
 
     // Upper bound for max tokens
     size_t T_max = std::min(T + max_new, cfg.n_ctx);
-    size_t vocab = cfg.vocab;
+    size_t vocab = cfg.vocab;          
     KVCache cache(cfg);
+    GpuEngine g;     
+    if (gpu) gpu_setup(g, weights, cfg);                   
 
     tokens.reserve(T_max);
-
     auto start = std::chrono::steady_clock::now();
 
     // Fill in the kache -- forward_cached takes only tokens.back()
     for(size_t i = 0; i < tokens.size() - 1; i++) {
         if (cached == false) break;
-        std::vector<int> token_ = { tokens[i] };
-        Tensor t_ = forward_cached(token_, weights, cfg, cache);
+        if (gpu) {
+            forward_gpu(tokens[i], g, cfg);
+        } else {
+            std::vector<int> token_ = { tokens[i] };
+            Tensor t_ = forward_cached(token_, weights, cfg, cache);
+        }
     }
 
     for (size_t i = 0; i < (T_max - T); i++) {
         Tensor logits = 
             cached ? 
-            forward_cached(tokens, weights, cfg, cache) :
+            (gpu ?
+            forward_gpu(tokens.back(), g, cfg) : 
+            forward_cached(tokens, weights, cfg, cache) ) :
             forward(tokens, weights, cfg);
 
         // Select best token
@@ -50,8 +58,11 @@ std::vector<int> generate(std::vector<int> tokens, const std::unordered_map<std:
     double tok_s = (tokens.size() - T) / seconds;
 
     std::cerr << tok_s << " tokens/s" << std::endl;
+    if (gpu) gpu_free(g);
     return tokens;
 }
+
+
 
 int parse_token(const std::string& s) {
     int tok;

@@ -24,7 +24,8 @@ int main(int argc, char** argv) {
         // std::cout << "loaded " << weights.size() << " tensors\n";
         
         const Config cfg;
-        size_t max_new = 20;
+        size_t max_new = 1024;
+        bool gpu = false;
         std::vector<int> tokens;
 
         for(int i = 3; i < argc; i++) {
@@ -34,6 +35,7 @@ int main(int argc, char** argv) {
                 i += 1;
                 continue;
             }
+            if (std::string(argv[i]) == "--gpu") { gpu = true; continue; }
             tokens.push_back(parse_token(argv[i]));
         }
 
@@ -47,7 +49,7 @@ int main(int argc, char** argv) {
         // for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
 
         // std::cerr << "CACHED: \n";
-        out = generate(tokens, weights, cfg, max_new, true);
+        out = generate(tokens, weights, cfg, max_new, true, gpu);
         for (size_t i = 0; i < out.size(); i++) std:: cout << out[i] << std::endl;
         std::cerr << "avg ms per logits: " << logits_mseconds / logits_calls << std::endl;
 

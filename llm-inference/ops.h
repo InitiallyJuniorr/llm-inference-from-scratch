@@ -1,3 +1,5 @@
+#pragma once
+
 namespace cpu {
 void add(float* h_x, const float* h_y, int n);      // x += y
 void gelu(float* h_x, int n);                       // in place

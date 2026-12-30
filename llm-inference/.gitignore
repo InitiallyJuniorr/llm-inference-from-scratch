@@ -10,3 +10,4 @@ actual.txt
 prompt.txt
 test.sh
 full_run.sh
+*.gch

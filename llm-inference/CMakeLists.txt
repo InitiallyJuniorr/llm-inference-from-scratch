@@ -64,4 +64,11 @@ if(ENGINE_CUDA)
 
   add_executable(test_attention tests/test_attention.cpp)
   target_link_libraries(test_attention PRIVATE engine_gpu)
+
+  add_library(engine_forward_gpu forward_gpu.cpp)
+  target_link_libraries(engine_forward_gpu PUBLIC engine_cpu engine_gpu)
+  target_link_libraries(engine PRIVATE engine_forward_gpu)
+
+  add_executable(test_forward tests/test_forward.cpp)
+  target_link_libraries(test_forward PRIVATE engine_forward_gpu)
 endif()
